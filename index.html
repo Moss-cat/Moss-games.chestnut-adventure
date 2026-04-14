@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>板栗大冒险</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(255, 150, 50, 0.3);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #2a2a4a;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+        }
+
+        #ui div {
+            margin: 8px 0;
+            padding: 8px 15px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 8px;
+            border-left: 4px solid #ff964a;
+        }
+
+        #healthBar, #expBar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        #healthFill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ff6666);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        #expFill {
+            height: 100%;
+            background: linear-gradient(90deg, #44ff44, #66ff66);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        #inventory {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 250px;
+        }
+
+        #inventory h3 {
+            margin-bottom: 10px;
+            color: #ff964a;
+            border-bottom: 2px solid #ff964a;
+            padding-bottom: 5px;
+        }
+
+        #inventoryList {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        #inventoryList div {
+            padding: 5px;
+            margin: 3px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        #weapons {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: white;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 200px;
+        }
+
+        #weapons h3 {
+            margin-bottom: 10px;
+            color: #ff964a;
+            border-bottom: 2px solid #ff964a;
+            padding-bottom: 5px;
+        }
+
+        #weaponList {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        #weaponList div {
+            padding: 5px;
+            margin: 3px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        #currentWeapon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            font-size: 14px;
+            background: rgba(255, 150, 74, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px 50px;
+            border-radius: 15px;
+            display: none;
+            z-index: 100;
+            border: 3px solid #ff964a;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #startScreen h1 {
+            color: #ff964a;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 150, 74, 0.8);
+        }
+
+        #startScreen p {
+            color: white;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+
+        #startScreen button {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #ff964a, #ff6b35);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        #startScreen button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(255, 150, 74, 0.8);
+        }
+
+        .levelUp {
+            animation: levelUp 1s ease-out;
+        }
+
+        @keyframes levelUp {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); color: #ffff00; }
+            100% { transform: scale(1); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 150, 74, 0.6);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 150, 74, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="800"></canvas>
+        
+            <div id="ui">
+            <div>生命值: <span id="health">100</span>/100
+                <div id="healthBar"><div id="healthFill" style="width: 100%"></div></div>
+            </div>
+            <div>等级: <span id="level">1</span></div>
+            <div>经验值: <span id="exp">0</span>/<span id="expNeeded">100</span>
+                <div id="expBar"><div id="expFill" style="width: 0%"></div></div>
+            </div>
+            <div>分数: <span id="score">0</span></div>
+            <div>击杀数: <span id="kills">0</span></div>
+            <div>位置: <span id="position">0, 0</span></div>
+        </div>
+
+        <div id="currentWeapon">当前武器: 拳头</div>
+
+        <div id="inventory">
+            <h3>🎒 物品栏</h3>
+            <div id="inventoryList">
+                <div>烤板栗: 0</div>
+            </div>
+        </div>
+
+        <div id="weapons">
+            <h3>⚔️ 武器库</h3>
+            <div id="weaponList">
+                <div>拳头</div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+
+        <div id="instructions">
+            WASD/方向键移动 | E拾取/食用 | 鼠标点击攻击 | 1-9切换武器 | ESC暂停
+        </div>
+
+        <div id="mapInfo" style="position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.5); font-size: 12px;">
+            地图: 3600x2400 | 当前区域: <span id="currentZone">中心</span>
+        </div>
+
+        <div id="startScreen">
+            <h1>🌰 板栗大冒险 🌰</h1>
+            <p>在危险的板栗世界中生存下去！</p>
+            <p>收集烤板栗，击败生板栗敌人，探索爱心小屋</p>
+            <p>升级解锁更强大的武器！</p>
+            <button id="startBtn">开始游戏</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏配置 ====================
+        const CONFIG = {
+            CANVAS_WIDTH: 1200,
+            CANVAS_HEIGHT: 800,
+            MAP_WIDTH: 3600,
+            MAP_HEIGHT: 2400,
+            PLAYER_SPEED: 5,
+            PLAYER_SIZE: 40,
+            PLAYER_MAX_HEALTH: 100,
+            PLAYER_ATTACK_RANGE: 100,
+            PLAYER_ATTACK_DAMAGE: 10,
+            
+            // 烤板栗配置
+            ROASTED_CHESTNUT_VALUE: 20,
+            ROASTED_CHESTNUT_HEAL: 10,
+            ROASTED_CHESTNUT_EXP: 15,
+            ROASTED_CHESTNUT_SPAWN_RATE: 0.003,
+            ROASTED_CHESTNUT_MAX_COUNT: 10,
+            
+            // 生板栗（敌人）配置
+            RAW_CHESTNUT_SIZE: 35,
+            RAW_CHESTNUT_SPEED: 2,
+            RAW_CHESTNUT_HEALTH: 30,
+            RAW_CHESTNUT_DAMAGE: 10,
+            RAW_CHESTNUT_SPAWN_RATE: 0.006,
+            RAW_CHESTNUT_MAX_COUNT: 6,
+            RAW_CHESTNUT_EXP: 25,
+            RAW_CHESTNUT_SCORE: 10,
+            
+            // 生板栗部落配置
+            TRIBE_SPAWN_RATE: 0.00005,
+            TRIBE_MIN_ENEMIES: 8,
+            TRIBE_MAX_ENEMIES: 15,
+            TRIBE_RADIUS: 150,
+            
+            // 爱心小屋配置
+            LOVE_HOUSE_SIZE: 120,
+            LOVE_HOUSE_SPAWN_RATE: 0.001,
+            LOVE_HOUSE_CHESTNUTS: 10,
+            LOVE_HOUSE_DURATION: 15000,
+            
+            // 经验值配置
+            BASE_EXP_NEEDED: 100,
+            EXP_MULTIPLIER: 1.5,
+            
+            // 武器配置
+            WEAPON_UNLOCK_LEVELS: [2, 3, 5, 7, 10, 12, 15, 18],
+        };
+
+        // ==================== 武器数据 ====================
+        const WEAPONS = {
+            fist: { name: '拳头', damage: 10, range: 80, cooldown: 500, type: 'melee', color: '#888' },
+            dagger: { name: '匕首', damage: 15, range: 90, cooldown: 400, type: 'melee', color: '#aaa' },
+            sword: { name: '长剑', damage: 25, range: 120, cooldown: 600, type: 'melee', color: '#8888ff' },
+            fireball: { name: '火球术', damage: 35, range: 300, cooldown: 800, type: 'ranged', color: '#ff4400' },
+            iceball: { name: '冰冻术', damage: 40, range: 280, cooldown: 900, type: 'ranged', color: '#00ccff' },
+            bow: { name: '弓箭', damage: 30, range: 400, cooldown: 700, type: 'ranged', color: '#8b4513' },
+            hammer: { name: '战锤', damage: 50, range: 100, cooldown: 1000, type: 'melee', color: '#ffcc00' },
+            lightning: { name: '雷电术', damage: 60, range: 350, cooldown: 1200, type: 'ranged', color: '#ffff00' },
+            dragon: { name: '龙息', damage: 80, range: 250, cooldown: 1500, type: 'ranged', color: '#ff6600' }
+        };
+
+        // ==================== 游戏状态 ====================
+        let game = {
+            running: false,
+            paused: false,
+            score: 0,
+            kills: 0,
+            time: 0,
+            lastTime: 0
+        };
+
+        // ==================== 玩家对象 ====================
+        let player = {
+            x: CONFIG.CANVAS_WIDTH / 2,
+            y: CONFIG.CANVAS_HEIGHT / 2,
+            size: CONFIG.PLAYER_SIZE,
+            speed: CONFIG.PLAYER_SPEED,
+            health: CONFIG.PLAYER_MAX_HEALTH,
+            maxHealth: CONFIG.PLAYER_MAX_HEALTH,
+            level: 1,
+            exp: 0,
+            expNeeded: CONFIG.BASE_EXP_NEEDED,
+            direction: 0,
+            currentWeapon: 'fist',
+            weapons: ['fist'],
+            lastAttackTime: 0,
+            inventory: {
+                roastedChestnuts: 0
+            },
+            isInvincible: false,
+            invincibleTime: 0
+        };
+
+        // ==================== 游戏对象数组 ====================
+        let roastedChestnuts = [];
+        let rawChestnuts = [];
+        let loveHouses = [];
+        let projectiles = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // ==================== 相机/地图偏移 ====================
+        let camera = {
+            x: 0,
+            y: 0
+        };
+
+        // ==================== 输入状态 ====================
+        let keys = {};
+        let mouseX = 0;
+        let mouseY = 0;
+
+        // ==================== DOM元素 ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const messageDiv = document.getElementById('message');
+
+        // ==================== 初始化游戏 ====================
+        function initGame() {
+            // 重置玩家状态
+            player = {
+                x: CONFIG.MAP_WIDTH / 2,
+                y: CONFIG.MAP_HEIGHT / 2,
+                size: CONFIG.PLAYER_SIZE,
+                speed: CONFIG.PLAYER_SPEED,
+                health: CONFIG.PLAYER_MAX_HEALTH,
+                maxHealth: CONFIG.PLAYER_MAX_HEALTH,
+                level: 1,
+                exp: 0,
+                expNeeded: CONFIG.BASE_EXP_NEEDED,
+                direction: 0,
+                currentWeapon: 'fist',
+                weapons: ['fist'],
+                lastAttackTime: 0,
+                inventory: {
+                    roastedChestnuts: 0
+                },
+                isInvincible: false,
+                invincibleTime: 0
+            };
+
+            // 重置相机
+            camera = {
+                x: 0,
+                y: 0
+            };
+
+            // 清空游戏对象
+            roastedChestnuts = [];
+            rawChestnuts = [];
+            loveHouses = [];
+            projectiles = [];
+            particles = [];
+            floatingTexts = [];
+
+            // 重置游戏状态
+            game.running = true;
+            game.paused = false;
+            game.score = 0;
+            game.kills = 0;
+            game.time = 0;
+            game.lastTime = performance.now();
+
+            // 更新UI
+            updateUI();
+
+            // 隐藏开始界面
+            startScreen.style.display = 'none';
+
+            // 开始游戏循环
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== 游戏主循环 ====================
+        function gameLoop(currentTime) {
+            if (!game.running) return;
+
+            const deltaTime = currentTime - game.lastTime;
+            game.lastTime = currentTime;
+
+            if (!game.paused) {
+                update(deltaTime);
+                render();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== 更新游戏状态 ====================
+        function update(deltaTime) {
+            game.time += deltaTime;
+
+            // 更新玩家
+            updatePlayer(deltaTime);
+
+            // 更新烤板栗
+            updateRoastedChestnuts(deltaTime);
+
+            // 更新生板栗（敌人）
+            updateRawChestnuts(deltaTime);
+
+            // 更新爱心小屋
+            updateLoveHouses(deltaTime);
+
+            // 更新投射物
+            updateProjectiles(deltaTime);
+
+            // 更新粒子效果
+            updateParticles(deltaTime);
+
+            // 更新浮动文字
+            updateFloatingTexts(deltaTime);
+
+            // 随机生成烤板栗
+            if (roastedChestnuts.length < CONFIG.ROASTED_CHESTNUT_MAX_COUNT) {
+                if (Math.random() < CONFIG.ROASTED_CHESTNUT_SPAWN_RATE) {
+                    spawnRoastedChestnut();
+                }
+            }
+
+            // 随机生成生板栗（敌人）
+            if (rawChestnuts.length < CONFIG.RAW_CHESTNUT_MAX_COUNT) {
+                if (Math.random() < CONFIG.RAW_CHESTNUT_SPAWN_RATE) {
+                    spawnRawChestnut();
+                }
+            }
+
+            // 随机生成生板栗部落（超小概率）
+            if (Math.random() < CONFIG.TRIBE_SPAWN_RATE) {
+                spawnTribe();
+            }
+
+            // 随机生成爱心小屋
+            if (loveHouses.length < 1) {
+                if (Math.random() < CONFIG.LOVE_HOUSE_SPAWN_RATE) {
+                    spawnLoveHouse();
+                }
+            }
+        }
+
+        // ==================== 更新玩家 ====================
+        function updatePlayer(deltaTime) {
+            // 移动处理
+            let dx = 0;
+            let dy = 0;
+
+            if (keys['w'] || keys['W'] || keys['ArrowUp']) dy -= 1;
+            if (keys['s'] || keys['S'] || keys['ArrowDown']) dy += 1;
+            if (keys['a'] || keys['A'] || keys['ArrowLeft']) dx -= 1;
+            if (keys['d'] || keys['D'] || keys['ArrowRight']) dx += 1;
+
+            // 归一化移动向量
+            if (dx !== 0 || dy !== 0) {
+                const length = Math.sqrt(dx * dx + dy * dy);
+                dx /= length;
+                dy /= length;
+
+                player.x += dx * player.speed;
+                player.y += dy * player.speed;
+
+                // 更新朝向
+                player.direction = Math.atan2(dy, dx);
+            }
+
+            // 边界检测（大地图边界）
+            player.x = Math.max(player.size, Math.min(CONFIG.MAP_WIDTH - player.size, player.x));
+            player.y = Math.max(player.size, Math.min(CONFIG.MAP_HEIGHT - player.size, player.y));
+
+            // 更新相机位置（跟随玩家）
+            camera.x = player.x - CONFIG.CANVAS_WIDTH / 2;
+            camera.y = player.y - CONFIG.CANVAS_HEIGHT / 2;
+
+            // 限制相机不超出地图边界
+            camera.x = Math.max(0, Math.min(CONFIG.MAP_WIDTH - CONFIG.CANVAS_WIDTH, camera.x));
+            camera.y = Math.max(0, Math.min(CONFIG.MAP_HEIGHT - CONFIG.CANVAS_HEIGHT, camera.y));
+
+            // 更新区域显示
+            updateZoneDisplay();
+
+            // 更新无敌状态
+            if (player.isInvincible) {
+                player.invincibleTime -= deltaTime;
+                if (player.invincibleTime <= 0) {
+                    player.isInvincible = false;
+                }
+            }
+        }
+
+        // ==================== 更新区域显示 ====================
+        function updateZoneDisplay() {
+            const zoneWidth = CONFIG.MAP_WIDTH / 3;
+            const zoneHeight = CONFIG.MAP_HEIGHT / 3;
+            const zoneX = Math.floor(player.x / zoneWidth);
+            const zoneY = Math.floor(player.y / zoneHeight);
+            
+            const zones = [
+                '西北荒野', '北部森林', '东北雪原',
+                '西部平原', '中心区域', '东部峡谷',
+                '南部沙漠', '南部沼泽', '东南海岸'
+            ];
+            
+            const zoneIndex = zoneY * 3 + zoneX;
+            const zoneName = zones[zoneIndex] || '未知区域';
+            
+            const zoneElement = document.getElementById('currentZone');
+            if (zoneElement) {
+                zoneElement.textContent = zoneName;
+            }
+        }
+
+        // ==================== 更新烤板栗 ====================
+        function updateRoastedChestnuts(deltaTime) {
+            for (let i = roastedChestnuts.length - 1; i >= 0; i--) {
+                const chestnut = roastedChestnuts[i];
+                chestnut.pulseTime += deltaTime * 0.005;
+                chestnut.scale = 1 + Math.sin(chestnut.pulseTime) * 0.1;
+            }
+        }
+
+        // ==================== 更新生板栗（敌人）====================
+        function updateRawChestnuts(deltaTime) {
+            for (let i = rawChestnuts.length - 1; i >= 0; i--) {
+                const enemy = rawChestnuts[i];
+
+                // 追踪玩家
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance > 0) {
+                    enemy.x += (dx / distance) * enemy.speed;
+                    enemy.y += (dy / distance) * enemy.speed;
+                }
+
+                // 更新朝向
+                enemy.direction = Math.atan2(dy, dx);
+
+                // 碰撞检测 - 对玩家造成伤害
+                if (!player.isInvincible && distance < player.size / 2 + enemy.size / 2) {
+                    player.health -= CONFIG.RAW_CHESTNUT_DAMAGE;
+                    player.isInvincible = true;
+                    player.invincibleTime = 1000;
+
+                    // 创建受伤效果
+                    createParticles(player.x, player.y, '#ff0000', 10);
+                    createFloatingText(player.x, player.y - 20, `-${CONFIG.RAW_CHESTNUT_DAMAGE}`, '#ff0000');
+
+                    updateUI();
+
+                    // 检查玩家是否死亡
+                    if (player.health <= 0) {
+                        gameOver();
+                    }
+                }
+
+                // 移除死亡的敌人
+                if (enemy.health <= 0) {
+                    createParticles(enemy.x, enemy.y, '#8B4513', 15);
+                    createFloatingText(enemy.x, enemy.y - 20, `+${CONFIG.RAW_CHESTNUT_EXP} EXP`, '#00ff00');
+                    
+                    // 增加经验值
+                    addExp(CONFIG.RAW_CHESTNUT_EXP);
+                    
+                    // 增加分数
+                    game.score += CONFIG.RAW_CHESTNUT_SCORE;
+                    game.kills++;
+                    
+                    rawChestnuts.splice(i, 1);
+                    updateUI();
+                }
+            }
+        }
+
+        // ==================== 更新爱心小屋 ====================
+        function updateLoveHouses(deltaTime) {
+            for (let i = loveHouses.length - 1; i >= 0; i--) {
+                const house = loveHouses[i];
+                house.remainingTime -= deltaTime;
+
+                // 时间到后移除
+                if (house.remainingTime <= 0) {
+                    loveHouses.splice(i, 1);
+                    createFloatingText(house.x, house.y - 60, '爱心小屋消失了！', '#ff69b4');
+                }
+            }
+        }
+
+        // ==================== 更新投射物 ====================
+        function updateProjectiles(deltaTime) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+
+                // 移动投射物
+                proj.x += proj.vx * (deltaTime / 16);
+                proj.y += proj.vy * (deltaTime / 16);
+
+                // 更新生命周期
+                proj.lifeTime -= deltaTime;
+
+                // 检测与敌人的碰撞
+                for (let j = rawChestnuts.length - 1; j >= 0; j--) {
+                    const enemy = rawChestnuts[j];
+                    const dx = proj.x - enemy.x;
+                    const dy = proj.y - enemy.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < proj.size + enemy.size / 2) {
+                        // 造成伤害
+                        enemy.health -= proj.damage;
+                        createParticles(enemy.x, enemy.y, proj.color, 8);
+                        createFloatingText(enemy.x, enemy.y - 20, `-${proj.damage}`, '#ffff00');
+
+                        // 移除投射物
+                        projectiles.splice(i, 1);
+                        break;
+                    }
+                }
+
+                // 超出范围或生命周期结束（使用地图边界）
+                if (projectiles[i] && (proj.lifeTime <= 0 || 
+                    proj.x < 0 || proj.x > CONFIG.MAP_WIDTH || 
+                    proj.y < 0 || proj.y > CONFIG.MAP_HEIGHT)) {
+                    if (projectiles[i]) {
+                        projectiles.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // ==================== 更新粒子效果 ====================
+        function updateParticles(deltaTime) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life -= deltaTime;
+                particle.alpha = particle.life / particle.maxLife;
+
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // ==================== 更新浮动文字 ====================
+        function updateFloatingTexts(deltaTime) {
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const text = floatingTexts[i];
+                text.y -= 1;
+                text.life -= deltaTime;
+                text.alpha = text.life / text.maxLife;
+
+                if (text.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        // ==================== 渲染游戏画面 ====================
+        function render() {
+            // 清空画布
+            ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // 保存上下文以应用相机偏移
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // 绘制背景网格
+            drawGrid();
+
+            // 绘制爱心小屋
+            loveHouses.forEach(house => drawLoveHouse(house));
+
+            // 绘制烤板栗
+            roastedChestnuts.forEach(chestnut => drawRoastedChestnut(chestnut));
+
+            // 绘制生板栗（敌人）
+            rawChestnuts.forEach(enemy => drawRawChestnut(enemy));
+
+            // 绘制玩家
+            drawPlayer();
+
+            // 绘制投射物
+            projectiles.forEach(proj => drawProjectile(proj));
+
+            // 绘制粒子效果
+            particles.forEach(particle => drawParticle(particle));
+
+            // 绘制浮动文字
+            floatingTexts.forEach(text => drawFloatingText(text));
+
+            // 恢复上下文
+            ctx.restore();
+        }
+
+        // ==================== 绘制背景网格 ====================
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+
+            // 绘制大地图网格
+            for (let x = 0; x < CONFIG.MAP_WIDTH; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CONFIG.MAP_HEIGHT);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y < CONFIG.MAP_HEIGHT; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CONFIG.MAP_WIDTH, y);
+                ctx.stroke();
+            }
+
+            // 绘制地图边界
+            ctx.strokeStyle = 'rgba(255, 100, 100, 0.5)';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, CONFIG.MAP_WIDTH, CONFIG.MAP_HEIGHT);
+        }
+
+        // ==================== 绘制玩家 ====================
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            // 无敌闪烁效果
+            if (player.isInvincible && Math.floor(game.time / 100) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+
+            // 绘制玩家身体
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, player.size);
+            gradient.addColorStop(0, '#66ccff');
+            gradient.addColorStop(0.7, '#3399cc');
+            gradient.addColorStop(1, '#006699');
+
+            ctx.beginPath();
+            ctx.arc(0, 0, player.size / 2, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // 绘制边框
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 绘制眼睛
+            const eyeOffset = 8;
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-eyeOffset, -5, 6, 0, Math.PI * 2);
+            ctx.arc(eyeOffset, -5, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(-eyeOffset + 2, -5, 3, 0, Math.PI * 2);
+            ctx.arc(eyeOffset + 2, -5, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制嘴巴
+            ctx.beginPath();
+            ctx.arc(0, 5, 8, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制武器范围提示（当鼠标靠近玩家时）
+            const weapon = WEAPONS[player.currentWeapon];
+            if (weapon) {
+                ctx.beginPath();
+                ctx.arc(0, 0, weapon.range, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.restore();
+        }
+
+        // ==================== 绘制烤板栗 ====================
+        function drawRoastedChestnut(chestnut) {
+            ctx.save();
+            ctx.translate(chestnut.x, chestnut.y);
+            ctx.scale(chestnut.scale, chestnut.scale);
+
+            // 绘制发光效果
+            const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 25);
+            glowGradient.addColorStop(0, 'rgba(255, 150, 74, 0.6)');
+            glowGradient.addColorStop(1, 'rgba(255, 150, 74, 0)');
+            ctx.beginPath();
+            ctx.arc(0, 0, 25, 0, Math.PI * 2);
+            ctx.fillStyle = glowGradient;
+            ctx.fill();
+
+            // 绘制烤板栗主体
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 15);
+            gradient.addColorStop(0, '#ffcc99');
+            gradient.addColorStop(0.6, '#ff964a');
+            gradient.addColorStop(1, '#cc6600');
+
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 12, 0, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // 绘制裂缝
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-5, -5);
+            ctx.lineTo(0, 0);
+            ctx.lineTo(5, 5);
+            ctx.stroke();
+
+            // 绘制光点
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(-5, -5, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制可拾取提示
+            const dx = player.x - chestnut.x;
+            const dy = player.y - chestnut.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < player.size / 2 + 25) {
+                ctx.fillStyle = '#ffff00';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('按E拾取', 0, -25);
+            }
+
+            ctx.restore();
+        }
+
+        // ==================== 绘制生板栗（敌人）====================
+        function drawRawChestnut(enemy) {
+            ctx.save();
+            ctx.translate(enemy.x, enemy.y);
+            ctx.rotate(enemy.direction);
+
+            // 绘制愤怒光环
+            const angryGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, enemy.size / 2 + 10);
+            angryGlow.addColorStop(0, 'rgba(255, 0, 0, 0.3)');
+            angryGlow.addColorStop(1, 'rgba(255, 0, 0, 0)');
+            ctx.beginPath();
+            ctx.arc(0, 0, enemy.size / 2 + 10, 0, Math.PI * 2);
+            ctx.fillStyle = angryGlow;
+            ctx.fill();
+
+            // 绘制生板栗主体
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, enemy.size / 2);
+            gradient.addColorStop(0, '#8B4513');
+            gradient.addColorStop(0.7, '#654321');
+            gradient.addColorStop(1, '#3d2914');
+
+            ctx.beginPath();
+            ctx.arc(0, 0, enemy.size / 2, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // 绘制刺
+            ctx.strokeStyle = '#2d1f0e';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const startX = Math.cos(angle) * (enemy.size / 2 - 5);
+                const startY = Math.sin(angle) * (enemy.size / 2 - 5);
+                const endX = Math.cos(angle) * (enemy.size / 2 + 5);
+                const endY = Math.sin(angle) * (enemy.size / 2 + 5);
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            }
+
+            // 绘制愤怒的眼睛
+            ctx.rotate(-enemy.direction);
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-6, -5, 6, 0, Math.PI * 2);
+            ctx.arc(6, -5, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath();
+            ctx.arc(-6, -5, 4, 0, Math.PI * 2);
+            ctx.arc(6, -5, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制愤怒的眉毛
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-12, -12);
+            ctx.lineTo(-3, -9);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(12, -12);
+            ctx.lineTo(3, -9);
+            ctx.stroke();
+
+            // 绘制血条
+            const healthBarWidth = enemy.size + 10;
+            const healthBarHeight = 6;
+            const maxHealth = enemy.isTribeMember ? CONFIG.RAW_CHESTNUT_HEALTH + 10 : CONFIG.RAW_CHESTNUT_HEALTH;
+            const healthPercent = enemy.health / maxHealth;
+
+            ctx.fillStyle = '#333';
+            ctx.fillRect(-healthBarWidth / 2, -enemy.size / 2 - 15, healthBarWidth, healthBarHeight);
+            
+            ctx.fillStyle = healthPercent > 0.5 ? '#00ff00' : healthPercent > 0.25 ? '#ffff00' : '#ff0000';
+            ctx.fillRect(-healthBarWidth / 2, -enemy.size / 2 - 15, healthBarWidth * healthPercent, healthBarHeight);
+
+            // 部落成员特殊标记
+            if (enemy.isTribeMember) {
+                ctx.fillStyle = '#ff6600';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('★', 0, -enemy.size / 2 - 22);
+            }
+
+            ctx.restore();
+        }
+
+        // ==================== 绘制爱心小屋 ====================
+        function drawLoveHouse(house) {
+            ctx.save();
+            ctx.translate(house.x, house.y);
+
+            // 绘制发光效果
+            const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 80);
+            glowGradient.addColorStop(0, 'rgba(255, 105, 180, 0.4)');
+            glowGradient.addColorStop(1, 'rgba(255, 105, 180, 0)');
+            ctx.beginPath();
+            ctx.arc(0, 0, 80, 0, Math.PI * 2);
+            ctx.fillStyle = glowGradient;
+            ctx.fill();
+
+            // 绘制小屋主体
+            ctx.fillStyle = '#ffb6c1';
+            ctx.fillRect(-CONFIG.LOVE_HOUSE_SIZE / 2, -20, CONFIG.LOVE_HOUSE_SIZE, 80);
+
+            // 绘制屋顶（心形）
+            ctx.fillStyle = '#ff69b4';
+            ctx.beginPath();
+            ctx.moveTo(0, -80);
+            ctx.bezierCurveTo(-50, -40, -60, 0, -30, 20);
+            ctx.lineTo(0, 40);
+            ctx.lineTo(30, 20);
+            ctx.bezierCurveTo(60, 0, 50, -40, 0, -80);
+            ctx.fill();
+
+            // 绘制门
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-15, 0, 30, 60);
+
+            // 绘制窗户
+            ctx.fillStyle = '#87ceeb';
+            ctx.fillRect(-50, 0, 25, 25);
+            ctx.fillRect(25, 0, 25, 25);
+
+            // 绘制剩余时间提示
+            const remainingSeconds = Math.ceil(house.remainingTime / 1000);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${remainingSeconds}秒`, 0, 70);
+
+            // 绘制烤板栗数量提示
+            ctx.fillStyle = '#ffcc00';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(`x${CONFIG.LOVE_HOUSE_CHESTNUTS} 烤板栗`, 0, -90);
+
+            // 绘制交互提示
+            const dx = player.x - house.x;
+            const dy = player.y - house.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < player.size / 2 + CONFIG.LOVE_HOUSE_SIZE / 2) {
+                ctx.fillStyle = '#ffff00';
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText('进入获取烤板栗！', 0, 95);
+            }
+
+            ctx.restore();
+        }
+
+        // ==================== 绘制投射物 ====================
+        function drawProjectile(proj) {
+            ctx.save();
+            ctx.translate(proj.x, proj.y);
+
+            // 绘制发光效果
+            const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, proj.size * 2);
+            glowGradient.addColorStop(0, proj.color);
+            glowGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.beginPath();
+            ctx.arc(0, 0, proj.size * 2, 0, Math.PI * 2);
+            ctx.fillStyle = glowGradient;
+            ctx.fill();
+
+            // 绘制投射物主体
+            ctx.beginPath();
+            ctx.arc(0, 0, proj.size, 0, Math.PI * 2);
+            ctx.fillStyle = proj.color;
+            ctx.fill();
+
+            // 绘制高光
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(-proj.size / 3, -proj.size / 3, proj.size / 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // ==================== 绘制粒子 ====================
+        function drawParticle(particle) {
+            ctx.save();
+            ctx.globalAlpha = particle.alpha;
+            ctx.fillStyle = particle.color;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // ==================== 绘制浮动文字 ====================
+        function drawFloatingText(text) {
+            ctx.save();
+            ctx.globalAlpha = text.alpha;
+            ctx.fillStyle = text.color;
+            ctx.font = 'bold 18px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text.text, text.x, text.y);
+            ctx.restore();
+        }
+
+        // ==================== 生成烤板栗 ====================
+        function spawnRoastedChestnut() {
+            const chestnut = {
+                x: Math.random() * (CONFIG.MAP_WIDTH - 100) + 50,
+                y: Math.random() * (CONFIG.MAP_HEIGHT - 100) + 50,
+                size: 20,
+                pulseTime: Math.random() * Math.PI * 2,
+                scale: 1
+            };
+            roastedChestnuts.push(chestnut);
+        }
+
+        // ==================== 生成生板栗（敌人）====================
+        function spawnRawChestnut() {
+            // 在玩家周围的边缘生成（增加难度）
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.max(
+                Math.min(CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT) / 2 + 100,
+                Math.max(CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT) / 2 + 200
+            );
+            
+            const x = player.x + Math.cos(angle) * distance;
+            const y = player.y + Math.sin(angle) * distance;
+
+            // 确保在地图边界内
+            const clampedX = Math.max(50, Math.min(CONFIG.MAP_WIDTH - 50, x));
+            const clampedY = Math.max(50, Math.min(CONFIG.MAP_HEIGHT - 50, y));
+
+            const enemy = {
+                x: clampedX,
+                y: clampedY,
+                size: CONFIG.RAW_CHESTNUT_SIZE,
+                speed: CONFIG.RAW_CHESTNUT_SPEED + Math.random() * 0.5,
+                health: CONFIG.RAW_CHESTNUT_HEALTH,
+                direction: 0
+            };
+            rawChestnuts.push(enemy);
+        }
+
+        // ==================== 生成生板栗部落 ====================
+        function spawnTribe() {
+            // 随机选择部落中心位置
+            const centerX = Math.random() * (CONFIG.MAP_WIDTH - 300) + 150;
+            const centerY = Math.random() * (CONFIG.MAP_HEIGHT - 300) + 150;
+            
+            // 随机部落大小
+            const tribeSize = Math.floor(Math.random() * (CONFIG.TRIBE_MAX_ENEMIES - CONFIG.TRIBE_MIN_ENEMIES + 1)) + CONFIG.TRIBE_MIN_ENEMIES;
+            
+            // 在部落半径内生成敌人
+            for (let i = 0; i < tribeSize; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * CONFIG.TRIBE_RADIUS;
+                
+                const x = centerX + Math.cos(angle) * distance;
+                const y = centerY + Math.sin(angle) * distance;
+                
+                const enemy = {
+                    x: x,
+                    y: y,
+                    size: CONFIG.RAW_CHESTNUT_SIZE,
+                    speed: CONFIG.RAW_CHESTNUT_SPEED + Math.random() * 0.8,
+                    health: CONFIG.RAW_CHESTNUT_HEALTH + 10, // 部落敌人更强
+                    direction: 0,
+                    isTribeMember: true
+                };
+                rawChestnuts.push(enemy);
+            }
+            
+            showMessage(`警告！生板栗部落出现了（${tribeSize}只）！`, '#ff0000');
+            createFloatingText(centerX, centerY - 80, '部落出现！', '#ff0000');
+        }
+
+        // ==================== 生成爱心小屋 ====================
+        function spawnLoveHouse() {
+            const house = {
+                x: Math.random() * (CONFIG.MAP_WIDTH - 200) + 100,
+                y: Math.random() * (CONFIG.MAP_HEIGHT - 200) + 100,
+                remainingTime: CONFIG.LOVE_HOUSE_DURATION
+            };
+            loveHouses.push(house);
+            
+            // 在小屋附近生成多个烤板栗
+            for (let i = 0; i < CONFIG.LOVE_HOUSE_CHESTNUTS; i++) {
+                const offsetX = (Math.random() - 0.5) * 150;
+                const offsetY = (Math.random() - 0.5) * 150;
+                const chestnut = {
+                    x: house.x + offsetX,
+                    y: house.y + offsetY,
+                    size: 20,
+                    pulseTime: Math.random() * Math.PI * 2,
+                    scale: 1
+                };
+                roastedChestnuts.push(chestnut);
+            }
+
+            showMessage('爱心小屋出现了！里面有大量烤板栗！', '#ff69b4');
+        }
+
+        // ==================== 拾取烤板栗 ====================
+        function pickupRoastedChestnut() {
+            for (let i = roastedChestnuts.length - 1; i >= 0; i--) {
+                const chestnut = roastedChestnuts[i];
+                const dx = player.x - chestnut.x;
+                const dy = player.y - chestnut.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < player.size / 2 + 20) {
+                    // 检查是否在爱心小屋附近
+                    let bonusMultiplier = 1;
+                    loveHouses.forEach(house => {
+                        const hdx = player.x - house.x;
+                        const hdy = player.y - house.y;
+                        const hdistance = Math.sqrt(hdx * hdx + hdy * hdy);
+                        if (hdistance < CONFIG.LOVE_HOUSE_SIZE / 2 + 50) {
+                            bonusMultiplier = 2;
+                        }
+                    });
+
+                    // 拾取烤板栗
+                    player.inventory.roastedChestnuts += 1 * bonusMultiplier;
+                    createParticles(chestnut.x, chestnut.y, '#ff964a', 10);
+                    createFloatingText(chestnut.x, chestnut.y - 20, `+${1 * bonusMultiplier} 烤板栗`, '#ffcc00');
+                    roastedChestnuts.splice(i, 1);
+                    updateUI();
+                    
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ==================== 进入爱心小屋 ====================
+        function enterLoveHouse() {
+            for (let i = loveHouses.length - 1; i >= 0; i--) {
+                const house = loveHouses[i];
+                const dx = player.x - house.x;
+                const dy = player.y - house.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < player.size / 2 + CONFIG.LOVE_HOUSE_SIZE / 2) {
+                    // 在小屋周围生成烤板栗
+                    for (let j = 0; j < 5; j++) {
+                        const offsetX = (Math.random() - 0.5) * 120;
+                        const offsetY = (Math.random() - 0.5) * 120;
+                        const chestnut = {
+                            x: house.x + offsetX,
+                            y: house.y + offsetY,
+                            size: 20,
+                            pulseTime: Math.random() * Math.PI * 2,
+                            scale: 1
+                        };
+                        roastedChestnuts.push(chestnut);
+                    }
+                    
+                    createParticles(house.x, house.y, '#ff69b4', 20);
+                    createFloatingText(house.x, house.y - 60, '+5 烤板栗！', '#ff69b4');
+                    updateUI();
+                    return;
+                }
+            }
+        }
+
+        // ==================== 食用烤板栗 ====================
+        function eatRoastedChestnut() {
+            if (player.inventory.roastedChestnuts > 0) {
+                player.inventory.roastedChestnuts--;
+                
+                // 恢复生命值
+                const healAmount = Math.min(CONFIG.ROASTED_CHESTNUT_HEAL, player.maxHealth - player.health);
+                player.health += healAmount;
+                
+                // 增加经验值
+                addExp(CONFIG.ROASTED_CHESTNUT_EXP);
+                
+                // 创建效果
+                createParticles(player.x, player.y, '#ff964a', 15);
+                createFloatingText(player.x, player.y - 30, `+${healAmount} 生命`, '#ff0000');
+                createFloatingText(player.x, player.y - 50, `+${CONFIG.ROASTED_CHESTNUT_EXP} EXP`, '#00ff00');
+                
+                updateUI();
+                return true;
+            }
+            return false;
+        }
+
+        // ==================== 增加经验值 ====================
+        function addExp(amount) {
+            player.exp += amount;
+
+            // 检查是否升级
+            while (player.exp >= player.expNeeded) {
+                levelUp();
+            }
+
+            updateUI();
+        }
+
+        // ==================== 升级 ====================
+        function levelUp() {
+            player.exp -= player.expNeeded;
+            player.level++;
+            player.expNeeded = Math.floor(player.expNeeded * CONFIG.EXP_MULTIPLIER);
+            
+            // 恢复全部生命值
+            player.health = player.maxHealth;
+            
+            // 创建升级效果
+            createParticles(player.x, player.y, '#ffff00', 30);
+            showMessage(`升级了！等级 ${player.level}！`, '#ffff00');
+            createFloatingText(player.x, player.y - 60, '升级！', '#ffff00');
+            
+            // 检查是否解锁新武器
+            checkWeaponUnlocks();
+            
+            updateUI();
+        }
+
+        // ==================== 检查武器解锁 ====================
+        function checkWeaponUnlocks() {
+            const weaponKeys = Object.keys(WEAPONS);
+            for (let i = 0; i < CONFIG.WEAPON_UNLOCK_LEVELS.length; i++) {
+                const unlockLevel = CONFIG.WEAPON_UNLOCK_LEVELS[i];
+                if (player.level >= unlockLevel && i + 1 < weaponKeys.length) {
+                    const weaponKey = weaponKeys[i + 1];
+                    if (!player.weapons.includes(weaponKey)) {
+                        player.weapons.push(weaponKey);
+                        showMessage(`解锁新武器：${WEAPONS[weaponKey].name}！`, '#ffcc00');
+                        createFloatingText(player.x, player.y - 80, `新武器：${WEAPONS[weaponKey].name}`, '#ffcc00');
+                        updateUI();
+                    }
+                }
+            }
+        }
+
+        // ==================== 攻击 ====================
+        function attack() {
+            const weapon = WEAPONS[player.currentWeapon];
+            const currentTime = Date.now();
+
+            if (currentTime - player.lastAttackTime < weapon.cooldown) {
+                return;
+            }
+
+            player.lastAttackTime = currentTime;
+
+            // 计算攻击方向（需要考虑相机偏移）
+            const dx = (mouseX + camera.x) - player.x;
+            const dy = (mouseY + camera.y) - player.y;
+            const direction = Math.atan2(dy, dx);
+
+            if (weapon.type === 'melee') {
+                // 近战攻击
+                for (let i = rawChestnuts.length - 1; i >= 0; i--) {
+                    const enemy = rawChestnuts[i];
+                    const edx = enemy.x - player.x;
+                    const edy = enemy.y - player.y;
+                    const distance = Math.sqrt(edx * edx + edy * edy);
+
+                    if (distance < weapon.range + enemy.size / 2) {
+                        // 检查角度（只攻击前方的敌人）
+                        const enemyAngle = Math.atan2(edy, edx);
+                        const angleDiff = Math.abs(normalizeAngle(enemyAngle - direction));
+
+                        if (angleDiff < Math.PI / 3) { // 60度扇形范围
+                            const maxHealth = enemy.isTribeMember ? CONFIG.RAW_CHESTNUT_HEALTH + 10 : CONFIG.RAW_CHESTNUT_HEALTH;
+                            enemy.health -= weapon.damage;
+                            createParticles(enemy.x, enemy.y, '#ffcc00', 10);
+                            createFloatingText(enemy.x, enemy.y - 20, `-${weapon.damage}`, '#ffff00');
+                        }
+                    }
+                }
+
+                // 创建近战攻击效果
+                createMeleeAttackEffect(player.x, player.y, direction, weapon);
+
+            } else if (weapon.type === 'ranged') {
+                // 远程攻击 - 创建投射物
+                const speed = 8;
+                const projectile = {
+                    x: player.x,
+                    y: player.y,
+                    vx: Math.cos(direction) * speed,
+                    vy: Math.sin(direction) * speed,
+                    size: 8,
+                    damage: weapon.damage,
+                    lifeTime: 1000,
+                    color: weapon.color
+                };
+                projectiles.push(projectile);
+            }
+        }
+
+        // ==================== 创建近战攻击效果 ====================
+        function createMeleeAttackEffect(x, y, direction, weapon) {
+            const numParticles = 8;
+            for (let i = 0; i < numParticles; i++) {
+                const angle = direction + (Math.random() - 0.5) * (Math.PI / 2);
+                const distance = weapon.range * Math.random();
+                const particle = {
+                    x: x + Math.cos(angle) * distance,
+                    y: y + Math.sin(angle) * distance,
+                    vx: Math.cos(angle) * 2,
+                    vy: Math.sin(angle) * 2,
+                    size: Math.random() * 5 + 2,
+                    life: 300,
+                    maxLife: 300,
+                    color: weapon.color,
+                    alpha: 1
+                };
+                particles.push(particle);
+            }
+        }
+
+        // ==================== 创建粒子效果 ====================
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 5 + 2;
+                const particle = {
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.random() * 6 + 2,
+                    life: Math.random() * 500 + 300,
+                    maxLife: 800,
+                    color: color,
+                    alpha: 1
+                };
+                particles.push(particle);
+            }
+        }
+
+        // ==================== 创建浮动文字 ====================
+        function createFloatingText(x, y, text, color) {
+            const floatingText = {
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 1000,
+                maxLife: 1000,
+                alpha: 1
+            };
+            floatingTexts.push(floatingText);
+        }
+
+        // ==================== 角度标准化 ====================
+        function normalizeAngle(angle) {
+            while (angle > Math.PI) angle -= Math.PI * 2;
+            while (angle < -Math.PI) angle += Math.PI * 2;
+            return angle;
+        }
+
+        // ==================== 切换武器 ====================
+        function switchWeapon(index) {
+            if (index >= 0 && index < player.weapons.length) {
+                player.currentWeapon = player.weapons[index];
+                updateUI();
+            }
+        }
+
+        // ==================== 更新UI ====================
+        function updateUI() {
+            document.getElementById('health').textContent = Math.max(0, Math.floor(player.health));
+            document.getElementById('healthFill').style.width = `${(player.health / player.maxHealth) * 100}%`;
+            
+            document.getElementById('level').textContent = player.level;
+            document.getElementById('exp').textContent = Math.floor(player.exp);
+            document.getElementById('expNeeded').textContent = player.expNeeded;
+            document.getElementById('expFill').style.width = `${(player.exp / player.expNeeded) * 100}%`;
+            
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('kills').textContent = game.kills;
+            document.getElementById('position').textContent = `${Math.floor(player.x)}, ${Math.floor(player.y)}`;
+            
+            const weapon = WEAPONS[player.currentWeapon];
+            document.getElementById('currentWeapon').textContent = `当前武器: ${weapon ? weapon.name : '无'}`;
+            
+            document.getElementById('inventoryList').innerHTML = `
+                <div>烤板栗: ${player.inventory.roastedChestnuts}</div>
+            `;
+            
+            let weaponsHTML = '';
+            player.weapons.forEach((weaponKey, index) => {
+                const w = WEAPONS[weaponKey];
+                const isActive = weaponKey === player.currentWeapon;
+                const activeClass = isActive ? ' style="color: #ffff00; font-weight: bold;"' : '';
+                weaponsHTML += `<div${activeClass}>${index + 1}. ${w.name}</div>`;
+            });
+            document.getElementById('weaponList').innerHTML = weaponsHTML;
+        }
+
+        // ==================== 显示消息 ====================
+        function showMessage(text, color = '#ffffff') {
+            messageDiv.textContent = text;
+            messageDiv.style.color = color;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 2000);
+        }
+
+        // ==================== 游戏结束 ====================
+        function gameOver() {
+            game.running = false;
+            
+            messageDiv.innerHTML = `
+                <div style="font-size: 36px; color: #ff4444; margin-bottom: 20px;">游戏结束！</div>
+                <div>最终等级: ${player.level}</div>
+                <div>最终分数: ${game.score}</div>
+                <div>击杀数: ${game.kills}</div>
+                <div style="margin-top: 20px; font-size: 18px;">按ESC重新开始</div>
+            `;
+            messageDiv.style.display = 'block';
+        }
+
+        // ==================== 键盘事件处理 ====================
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+
+            // E键 - 拾取/食用烤板栗
+            if (e.key === 'e' || e.key === 'E') {
+                // 先尝试拾取
+                if (!pickupRoastedChestnut()) {
+                    // 如果没有可拾取的，尝试食用
+                    if (!eatRoastedChestnut()) {
+                        // 如果没有烤板栗，检查是否在爱心小屋附近
+                        enterLoveHouse();
+                    }
+                }
+            }
+
+            // 数字键 - 切换武器
+            if (e.key >= '1' && e.key <= '9') {
+                switchWeapon(parseInt(e.key) - 1);
+            }
+
+            // ESC - 暂停/继续
+            if (e.key === 'Escape') {
+                if (!game.running) {
+                    initGame();
+                } else {
+                    game.paused = !game.paused;
+                    if (game.paused) {
+                        showMessage('游戏暂停', '#ffffff');
+                    }
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // ==================== 鼠标事件处理 ====================
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('click', () => {
+            if (game.running && !game.paused) {
+                attack();
+            }
+        });
+
+        // ==================== 开始按钮事件 ====================
+        startBtn.addEventListener('click', initGame);
+
+        // ==================== 初始渲染 ====================
+        render();
+    </script>
+</body>
+</html>
